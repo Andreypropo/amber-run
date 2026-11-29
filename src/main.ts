@@ -41,7 +41,22 @@ window.addEventListener('keydown',e=>{
 });
 // Let focused buttons keep their native Space activation on keyup.
 window.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='ArrowUp')release();});
-canvas.addEventListener('pointerdown',e=>{e.preventDefault();canvas.setPointerCapture(e.pointerId);press();});canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);canvas.addEventListener('lostpointercapture',release);
+let jumpPointerId: number | null = null;
+canvas.addEventListener('pointerdown', event => {
+  if (status !== 'running' || event.button !== 0 || jumpPointerId !== null) return;
+  event.preventDefault();
+  canvas.setPointerCapture(event.pointerId);
+  jumpPointerId = event.pointerId;
+  press();
+});
+function releaseJumpPointer(event: PointerEvent) {
+  if (event.pointerId !== jumpPointerId) return;
+  jumpPointerId = null;
+  release();
+}
+canvas.addEventListener('pointerup', releaseJumpPointer);
+canvas.addEventListener('pointercancel', releaseJumpPointer);
+canvas.addEventListener('lostpointercapture', releaseJumpPointer);
 window.addEventListener('blur',()=>{pause();audio.setActive(false);});window.addEventListener('focus',()=>{if(status==='start')audio.setActive(true);});document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();audio.setActive(false);}});
 window.addEventListener('resize',()=>{if(status==='running')pause();scene.resize();particles=[];});
 function fixedUpdate(dt:number){
