@@ -8,6 +8,7 @@ document.querySelector('#app')!.innerHTML=`<main class="game" aria-label="Amber 
 const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const canvas=el<HTMLCanvasElement>('world'), scene=new Scene(canvas),runner=new Runner(),audio=new Soundscape();
 let jumpPointerId: number | null = null;
+const jumpKeys = new Set<string>();
 let status='start', distance=0, elapsed=0, visualTime=0, best=0, crashTime=0, spawnAt=0, obstacles:Obstacle[]=[],particles:Particle[]=[],last=performance.now(),accumulator=0, newBest=false;
 try{best=readBest(localStorage);audio.enabled=localStorage.getItem('amber-run-sound')!=='off';}catch{}
 function updateSound(){el('sound').innerHTML=svg(audio.enabled?'sound':'muted');el('sound').setAttribute('aria-label',audio.enabled?'Выключить звук':'Включить звук');el('sound').setAttribute('aria-pressed',String(audio.enabled));}
@@ -33,6 +34,7 @@ function release(){runner.release();}
 function cancelJump() {
   const pointerId = jumpPointerId;
   jumpPointerId = null;
+  jumpKeys.clear();
   release();
   runner.buffered = 0;
   if (pointerId !== null && canvas.hasPointerCapture(pointerId)) {
@@ -45,12 +47,20 @@ el('sound').addEventListener('click',()=>{audio.toggle();if(status==='paused')au
 window.addEventListener('keydown',e=>{
   if(e.code==='Space'||e.code==='ArrowUp'){
     if((e.target as HTMLElement).closest('button,a'))return;e.preventDefault();if(e.repeat)return;
-    if(status==='start'){start();press();}else if(status==='over')start();else if(status==='paused')resume();else press();
+    if(status==='over'){start();return;}
+    if(status==='paused'){resume();return;}
+    if(status==='start')start();
+    if(status==='running'){
+      jumpKeys.add(e.code);
+      press();
+    }
   }
   if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();if(e.repeat)return;if(status==='running')pause();else if(status==='paused')resume();}
 });
 // Let focused buttons keep their native Space activation on keyup.
-window.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='ArrowUp')release();});
+window.addEventListener('keyup', event => {
+  if (jumpKeys.delete(event.code) && jumpKeys.size === 0 && jumpPointerId === null) release();
+});
 canvas.addEventListener('pointerdown', event => {
   if (status !== 'running' || event.button !== 0 || jumpPointerId !== null) return;
   event.preventDefault();
@@ -61,7 +71,7 @@ canvas.addEventListener('pointerdown', event => {
 function releaseJumpPointer(event: PointerEvent) {
   if (event.pointerId !== jumpPointerId) return;
   jumpPointerId = null;
-  release();
+  if (jumpKeys.size === 0) release();
 }
 canvas.addEventListener('pointerup', releaseJumpPointer);
 canvas.addEventListener('pointercancel', releaseJumpPointer);
