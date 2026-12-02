@@ -45,6 +45,7 @@ el('play').addEventListener('click',start);el('pause').addEventListener('click',
 document.querySelector('.wordmark')!.addEventListener('click',e=>{e.preventDefault();if(status==='running')pause();else if(status!=='crashed')home();});
 el('sound').addEventListener('click',()=>{audio.toggle();if(status==='paused')audio.setActive(false);updateSound();el('sound').blur();try{localStorage.setItem('amber-run-sound',audio.enabled?'on':'off');}catch{}});
 window.addEventListener('keydown',e=>{
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
   if(e.code==='Space'||e.code==='ArrowUp'){
     if((e.target as HTMLElement).closest('button,a'))return;e.preventDefault();if(e.repeat)return;
     if(status==='over'){start();return;}
